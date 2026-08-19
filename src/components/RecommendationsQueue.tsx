@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { 
   CheckCircle, 
   XCircle, 
@@ -23,13 +23,15 @@ interface RecommendationsQueueProps {
   approvals: ApprovalRecord[];
   onRefresh: () => void;
   onNavigateTab: (tab: string, context?: { storeId?: string; productId?: string }) => void;
+  highlightedId?: string;
 }
 
 export const RecommendationsQueue: React.FC<RecommendationsQueueProps> = ({
   recommendations,
   approvals,
   onRefresh,
-  onNavigateTab
+  onNavigateTab,
+  highlightedId
 }) => {
   const [selectedStatusTab, setSelectedStatusTab] = useState<'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
   const [activeApprovalModal, setActiveApprovalModal] = useState<Recommendation | null>(null);
@@ -39,6 +41,15 @@ export const RecommendationsQueue: React.FC<RecommendationsQueueProps> = ({
   const [modifiedQuantity, setModifiedQuantity] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showAuditHistory, setShowAuditHistory] = useState(false);
+
+  React.useEffect(() => {
+    if (highlightedId) {
+      const el = document.getElementById(`rec-${highlightedId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [highlightedId]);
 
   const pendingRecs = recommendations.filter(r => r.status === 'PENDING');
   const approvedRecs = recommendations.filter(r => r.status === 'APPROVED');
@@ -60,12 +71,13 @@ export const RecommendationsQueue: React.FC<RecommendationsQueueProps> = ({
     if (!activeApprovalModal) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/recommendations/${activeApprovalModal.id}/approve`, {
+      const res = await fetch(`/api/agent/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          approvedBy: managerName,
-          comment: managerComment,
+          recommendation_id: activeApprovalModal.id,
+          approved_by: managerName,
+          reason: managerComment,
           modifiedQuantity: modifiedQuantity
         })
       });
@@ -83,12 +95,13 @@ export const RecommendationsQueue: React.FC<RecommendationsQueueProps> = ({
     if (!activeRejectModal) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/recommendations/${activeRejectModal.id}/reject`, {
+      const res = await fetch(`/api/agent/reject`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          approvedBy: managerName,
-          comment: managerComment || 'Rejected by supervisor due to holding constraints.'
+          recommendation_id: activeRejectModal.id,
+          rejected_by: managerName,
+          reason: managerComment || 'Rejected by supervisor due to holding constraints.'
         })
       });
       if (!res.ok) throw new Error('Failed to reject recommendation');
@@ -220,11 +233,15 @@ export const RecommendationsQueue: React.FC<RecommendationsQueueProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {displayedRecs.map((rec) => (
+          {displayedRecs.map((rec) => {
+            const isHighlighted = rec.id.toString() === highlightedId;
+            return (
             <div 
+              id={`rec-${rec.id}`}
               key={rec.id} 
-              className={`bg-white border rounded-lg p-4 shadow-2xs flex flex-col justify-between transition ${
-                rec.riskLevel === 'CRITICAL' ? 'border-rose-200 hover:border-rose-300' : 'border-slate-200 hover:border-slate-300'
+              className={`bg-white border rounded-lg p-4 flex flex-col justify-between transition-all duration-500 ${
+                isHighlighted ? 'ring-4 ring-teal-400 shadow-2xl scale-[1.02] border-teal-500 z-10' : 
+                rec.riskLevel === 'CRITICAL' ? 'border-rose-200 hover:border-rose-300 shadow-2xs' : 'border-slate-200 hover:border-slate-300 shadow-2xs'
               }`}
             >
               <div>
@@ -289,7 +306,11 @@ export const RecommendationsQueue: React.FC<RecommendationsQueueProps> = ({
                     </button>
                     <div className="flex items-center gap-1.5">
                       <button
-                        onClick={() => onNavigateTab('agent', { storeId: rec.storeId, productId: rec.productId })}
+                        onClick={() => onNavigateTab('agent', { 
+                          storeId: rec.storeId, 
+                          productId: rec.productId,
+                          autoRunQuery: `Analyze inventory risk and generate a replenishment recommendation for ${rec.productId} at store ${rec.storeId}.`
+                        })}
                         className="p-1 text-slate-400 hover:text-teal-600 rounded hover:bg-teal-50 transition cursor-pointer"
                         title="Analyze with AI Agent"
                       >
@@ -313,7 +334,7 @@ export const RecommendationsQueue: React.FC<RecommendationsQueueProps> = ({
                 )}
               </div>
             </div>
-          ))}
+          )})}
         </div>
       )}
 

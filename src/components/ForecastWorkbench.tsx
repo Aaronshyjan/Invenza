@@ -133,10 +133,10 @@ export const ForecastWorkbench: React.FC<ForecastWorkbenchProps> = ({
                 className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:ring-1 focus:ring-teal-500 focus:outline-hidden"
               >
                 <option value="ensemble_regressor">Multi-Feature Ensemble Regressor</option>
-                <option value="exponential_smoothing">Holt-Winters Triple Smoothing</option>
-                <option value="arima_trend_seasonal">ARIMA (Trend + Season Decomp)</option>
-                <option value="moving_average">7-Day Exponential Moving Avg</option>
-                <option value="baseline">Historical Seasonal Naive</option>
+                <option value="holt_winters">Holt-Winters Triple Smoothing</option>
+                <option value="arima">ARIMA (Trend + Season Decomp)</option>
+                <option value="ema">7-Day Exponential Moving Avg</option>
+                <option value="seasonal_naive">Historical Seasonal Naive</option>
               </select>
             </div>
 
@@ -218,7 +218,7 @@ export const ForecastWorkbench: React.FC<ForecastWorkbenchProps> = ({
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={chartPoints} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#64748b' }} />
+                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#64748b' }} minTickGap={30} />
                   <YAxis tick={{ fontSize: 10, fill: '#64748b' }} domain={['auto', 'auto']} />
                   <Tooltip 
                     contentStyle={{ backgroundColor: '#0f172a', borderColor: '#1e293b', borderRadius: '6px', color: '#fff', fontSize: '11px' }}

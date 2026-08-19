@@ -6,7 +6,6 @@ import {
   CheckCircle2, 
   BarChart3, 
   Sparkles, 
-  Database, 
   Layers, 
   Store as StoreIcon, 
   Clock, 
@@ -21,9 +20,7 @@ import { DashboardOverview } from './components/DashboardOverview';
 import { ForecastWorkbench } from './components/ForecastWorkbench';
 import { InventoryRiskMatrix } from './components/InventoryRiskMatrix';
 import { RecommendationsQueue } from './components/RecommendationsQueue';
-import { ModelEvaluationLab } from './components/ModelEvaluationLab';
 import { AgentConsole } from './components/AgentConsole';
-import { SupabaseStudio } from './components/SupabaseStudio';
 import { ApprovalRecord, Product, Recommendation, RiskAnalysis, Store } from './types';
 
 export default function App() {
@@ -40,6 +37,8 @@ export default function App() {
   // Deep-linking context state across tabs
   const [contextStoreId, setContextStoreId] = useState<string>('S001');
   const [contextProductId, setContextProductId] = useState<string>('P0001');
+  const [highlightRecommendationId, setHighlightRecommendationId] = useState<string | undefined>(undefined);
+  const [autoRunAgentQuery, setAutoRunAgentQuery] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     fetchAllData();
@@ -68,9 +67,17 @@ export default function App() {
     }
   };
 
-  const handleNavigateTab = (tab: string, context?: { storeId?: string; productId?: string }) => {
+  const handleNavigateTab = (tab: string, context?: { storeId?: string; productId?: string; highlightRecommendationId?: string; autoRunQuery?: string }) => {
     if (context?.storeId) setContextStoreId(context.storeId);
     if (context?.productId) setContextProductId(context.productId);
+    if (context?.autoRunQuery) setAutoRunAgentQuery(context.autoRunQuery);
+    setHighlightRecommendationId(context?.highlightRecommendationId);
+    
+    // Refresh data if navigating to recommendations so we see newly generated ones
+    if (tab === 'recommendations' && context?.highlightRecommendationId) {
+      fetchAllData();
+    }
+    
     setActiveTab(tab);
     setMobileMenuOpen(false);
   };
@@ -83,9 +90,7 @@ export default function App() {
     { id: 'forecast', label: 'Demand Forecasts', icon: TrendingUp },
     { id: 'inventory', label: 'Inventory Risk', icon: ShieldAlert, badge: criticalRisksCount > 0 ? criticalRisksCount : undefined, badgeColor: 'bg-rose-500 text-white' },
     { id: 'recommendations', label: 'Replenishment Hub', icon: CheckCircle2, badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined, badgeColor: 'bg-amber-500 text-slate-900' },
-    { id: 'evaluation', label: 'Model Evaluation', icon: BarChart3 },
-    { id: 'agent', label: 'AI Agent Console', icon: Sparkles },
-    { id: 'database', label: 'Data & Database', icon: Database }
+    { id: 'agent', label: 'AI Agent Console', icon: Sparkles }
   ];
 
   return (
@@ -100,10 +105,12 @@ export default function App() {
         {/* Brand Header */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2.5 text-white font-bold tracking-tight">
-            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-teal-300 via-teal-500 to-cyan-600 flex items-center justify-center text-[11px] text-slate-950 font-black shadow-xs ring-1 ring-teal-300/30">
-              I
+            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center text-[12px] text-slate-900 font-black shadow-lg shadow-teal-500/20">
+              <Sparkles className="w-3.5 h-3.5" />
             </div>
-            <span className="text-sm font-extrabold tracking-wider text-slate-100">INVENZA</span>
+            <span className="text-[15px] font-black tracking-widest bg-clip-text text-transparent bg-gradient-to-r from-teal-300 via-cyan-200 to-teal-400">
+              INVENZA
+            </span>
           </div>
           <button 
             onClick={() => setMobileMenuOpen(false)}
@@ -122,6 +129,8 @@ export default function App() {
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
+            const isAgent = item.id === 'agent';
+            
             return (
               <button
                 key={item.id}
@@ -130,15 +139,29 @@ export default function App() {
                   setActiveTab(item.id);
                   setMobileMenuOpen(false);
                 }}
-                className={`w-full px-4 py-2 flex items-center gap-2.5 transition-colors cursor-pointer text-left ${
-                  isActive 
-                    ? 'bg-slate-800 text-teal-400 border-r-2 border-teal-400 font-semibold text-xs' 
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-xs font-medium'
-                }`}
+                className={
+                  isAgent
+                    ? `w-full px-4 py-2.5 mt-2 flex items-center gap-3 transition-colors cursor-pointer text-left ${
+                        isActive 
+                          ? 'bg-slate-800/80 border-r-2 border-teal-500 shadow-[inset_0px_1px_0px_rgba(255,255,255,0.02)]' 
+                          : 'hover:bg-slate-800/40 border-r-2 border-transparent'
+                      }`
+                    : `w-full px-4 py-2 flex items-center gap-2.5 transition-colors cursor-pointer text-left ${
+                        isActive 
+                          ? 'bg-slate-800 text-slate-200 border-r-2 border-slate-500 font-semibold text-xs' 
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-xs font-medium'
+                      }`
+                }
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-teal-400' : 'text-slate-500'}`} />
-                <span className="truncate">{item.label}</span>
-                {item.badge !== undefined && (
+                <div className={`flex items-center justify-center ${isAgent ? 'w-5 h-5 rounded' : ''}`}>
+                  <Icon className={`w-4 h-4 ${isAgent ? (isActive ? 'text-teal-400' : 'text-teal-600') : (isActive ? 'text-slate-300' : 'text-slate-500')}`} />
+                </div>
+                
+                <span className={`truncate ${isAgent ? (isActive ? 'text-teal-50 font-semibold text-xs tracking-wide' : 'text-slate-300 font-medium text-xs') : ''}`}>
+                  {item.label}
+                </span>
+
+                {!isAgent && item.badge !== undefined && (
                   <span className={`ml-auto text-[10px] font-bold px-1.5 py-0.2 rounded ${item.badgeColor || 'bg-teal-500 text-slate-900'}`}>
                     {item.badge}
                   </span>
@@ -176,13 +199,9 @@ export default function App() {
                 {activeTab === 'forecast' && 'Demand Forecasting Workbench'}
                 {activeTab === 'inventory' && 'Stockout & Safety Buffer Matrix'}
                 {activeTab === 'recommendations' && 'Replenishment Approval Queue'}
-                {activeTab === 'evaluation' && 'Model Benchmark & Evaluation Lab'}
                 {activeTab === 'agent' && 'LangGraph Agent Console'}
-                {activeTab === 'database' && 'Kaggle Dataset & Database Schema'}
               </h1>
-              <p className="text-xs text-slate-500">
-                Forecasting Engine: <span className="font-semibold text-teal-600 underline decoration-teal-300">Multi-Feature Ensemble Regressor</span> &bull; 90-Day History Window
-              </p>
+
             </div>
           </div>
 
@@ -253,13 +272,7 @@ export default function App() {
                   approvals={approvals}
                   onRefresh={fetchAllData}
                   onNavigateTab={handleNavigateTab}
-                />
-              )}
-
-              {activeTab === 'evaluation' && (
-                <ModelEvaluationLab
-                  stores={stores}
-                  products={products}
+                  highlightedId={highlightRecommendationId}
                 />
               )}
 
@@ -269,18 +282,9 @@ export default function App() {
                   products={products}
                   initialStoreId={contextStoreId}
                   initialProductId={contextProductId}
+                  autoRunQuery={autoRunAgentQuery}
+                  onClearAutoRun={() => setAutoRunAgentQuery(undefined)}
                   onNavigateTab={handleNavigateTab}
-                />
-              )}
-
-              {activeTab === 'database' && (
-                <SupabaseStudio
-                  products={products}
-                  stores={stores}
-                  risks={risks}
-                  recommendations={recommendations}
-                  approvals={approvals}
-                  onRefreshData={fetchAllData}
                 />
               )}
             </>

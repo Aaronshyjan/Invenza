@@ -298,7 +298,11 @@ export const InventoryRiskMatrix: React.FC<InventoryRiskMatrixProps> = ({
                 onClick={() => {
                   const target = activeModalRisk;
                   setActiveModalRisk(null);
-                  onNavigateTab('agent', { storeId: target.storeId, productId: target.productId });
+                  onNavigateTab('agent', { 
+                    storeId: target.storeId, 
+                    productId: target.productId,
+                    autoRunQuery: `Analyze inventory risk and generate a replenishment recommendation for ${target.productName || target.productId} at store ${target.storeId}.`
+                  });
                 }}
                 className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs"
               >

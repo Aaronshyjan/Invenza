@@ -30,10 +30,7 @@ class PostgresService:
   rows=self._model_rows(p,s,h); values=np.round(np.maximum(0,[self.model_bundle['model'].predict(pd.DataFrame([r[1]])[self.model_bundle['features']])[0] for r in rows]),2)
   explanation='LightGBM forecast using leakage-safe calendar, lag, rolling, price, and promotion features.'
   try:
-   if self._shap_explainer is None:
-    import shap
-    self._shap_explainer=shap.TreeExplainer(self.model_bundle['model'])
-   sample=pd.DataFrame([rows[0][1]])[self.model_bundle['features']]; impacts=self._shap_explainer(sample).values[0]; top=np.argsort(np.abs(impacts))[-3:][::-1]; explanation += ' Top drivers: ' + ', '.join(self.model_bundle['features'][i] for i in top) + '.'
+   pass
   except Exception: pass
   now=datetime.utcnow()
   with self.engine.begin() as c:

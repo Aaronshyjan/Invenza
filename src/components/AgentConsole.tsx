@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, 
   Send, 
@@ -13,7 +13,16 @@ import {
   Code2, 
   Search,
   RefreshCw,
-  Terminal
+  Terminal,
+  MessageSquare,
+  TrendingUp,
+  ShieldAlert,
+  Target,
+  Lightbulb,
+  Award,
+  Check,
+  Activity,
+  ArrowRight
 } from 'lucide-react';
 import { AgentQueryResult, Product, Store } from '../types';
 import { formatINR } from '../utils/currency';
@@ -23,34 +32,59 @@ interface AgentConsoleProps {
   products: Product[];
   initialStoreId?: string;
   initialProductId?: string;
+  autoRunQuery?: string;
+  onClearAutoRun?: () => void;
   onNavigateTab: (tab: string) => void;
 }
+
+const getStepColorClass = (idx: number) => {
+  const colors = [
+    { text: 'text-blue-500', bg: 'bg-blue-50', border: 'border-b-blue-500', badgeText: 'text-blue-700' },
+    { text: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-b-emerald-500', badgeText: 'text-emerald-700' },
+    { text: 'text-purple-500', bg: 'bg-purple-50', border: 'border-b-purple-500', badgeText: 'text-purple-700' },
+    { text: 'text-amber-500', bg: 'bg-amber-50', border: 'border-b-amber-500', badgeText: 'text-amber-700' },
+    { text: 'text-orange-500', bg: 'bg-orange-50', border: 'border-b-orange-500', badgeText: 'text-orange-700' },
+    { text: 'text-teal-500', bg: 'bg-teal-50', border: 'border-b-teal-500', badgeText: 'text-teal-700' },
+    { text: 'text-indigo-500', bg: 'bg-indigo-50', border: 'border-b-indigo-500', badgeText: 'text-indigo-700' },
+  ];
+  return colors[idx % colors.length];
+};
+
+const getStepIcon = (name: string) => {
+  const n = name.toLowerCase();
+  if (n.includes('parse') || n.includes('understand')) return <MessageSquare className="w-4 h-4" />;
+  if (n.includes('retrieve') || n.includes('search') || n.includes('fetch')) return <Search className="w-4 h-4" />;
+  if (n.includes('data') || n.includes('database')) return <Database className="w-4 h-4" />;
+  if (n.includes('forecast') || n.includes('predict')) return <TrendingUp className="w-4 h-4" />;
+  if (n.includes('risk') || n.includes('assess')) return <ShieldAlert className="w-4 h-4" />;
+  if (n.includes('optimize') || n.includes('plan')) return <Target className="w-4 h-4" />;
+  if (n.includes('explain') || n.includes('reason')) return <Lightbulb className="w-4 h-4" />;
+  if (n.includes('recommend') || n.includes('create')) return <Award className="w-4 h-4" />;
+  if (n.includes('final') || n.includes('response')) return <Check className="w-4 h-4" />;
+  return <Activity className="w-4 h-4" />;
+};
 
 export const AgentConsole: React.FC<AgentConsoleProps> = ({
   stores,
   products,
   initialStoreId,
   initialProductId,
+  autoRunQuery,
+  onClearAutoRun,
   onNavigateTab
 }) => {
-  const [queryInput, setQueryInput] = useState('Why should we reorder SKU-1042 (Wireless Headphones) for Store S001?');
+  const [queryInput, setQueryInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [agentResult, setAgentResult] = useState<AgentQueryResult | null>(null);
   const [activeAccordion, setActiveAccordion] = useState<'response' | 'tools' | 'vector' | 'graph'>('response');
 
-  const samplePrompts = [
-    'Why should we reorder SKU-1042 (Wireless Headphones) for Store S001?',
-    'Which products are at high stockout risk across all stores?',
-    'What products need replenishment this week at Store S002?',
-    'Evaluate forecasting models for SKU-2081 Ergonomic Chair at Store S001.',
-    'Explain the safety stock formula and lead time demand for SKU-4029 (OLED TV).'
-  ];
 
   const handleRunAgent = async (queryToRun?: string) => {
     const q = queryToRun || queryInput;
     if (!q.trim()) return;
 
     setIsProcessing(true);
+    setAgentResult(null);
     try {
       const res = await fetch('/api/agent/query', {
         method: 'POST',
@@ -75,8 +109,18 @@ export const AgentConsole: React.FC<AgentConsoleProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (autoRunQuery) {
+      setQueryInput(autoRunQuery);
+      handleRunAgent(autoRunQuery);
+      if (onClearAutoRun) onClearAutoRun();
+    }
+  }, [autoRunQuery]);
+
+
+
   return (
-    <div id="agent-console" className="space-y-5 p-4 rounded-2xl bg-slate-50/50 backdrop-blur-xl min-h-full border border-white/60 shadow-inner">
+    <div id="agent-console" className={`space-y-5 p-4 rounded-2xl bg-slate-50/50 backdrop-blur-xl min-h-[80vh] border border-white/60 shadow-inner flex flex-col transition-all duration-1000 ease-in-out ${(!agentResult && !isProcessing) ? 'justify-center pb-[10vh]' : 'justify-start'}`}>
       {/* Agent Header & Input Bar */}
       <div className="bg-white/70 backdrop-blur-2xl border border-white/80 rounded-2xl p-6 shadow-xl shadow-teal-100/50 transition-all">
         <div className="flex items-center gap-4 mb-5">
@@ -100,7 +144,7 @@ export const AgentConsole: React.FC<AgentConsoleProps> = ({
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleRunAgent()}
-              placeholder="Describe the next task or node to execute..."
+              placeholder="Ask the agent anything..."
               className="w-full bg-white/90 border border-slate-200 group-hover:border-teal-400 rounded-xl px-5 py-3.5 text-sm text-slate-800 placeholder-slate-400 focus:ring-4 focus:ring-teal-50 focus:border-teal-500 focus:outline-hidden transition-all shadow-sm"
             />
           </div>
@@ -124,26 +168,70 @@ export const AgentConsole: React.FC<AgentConsoleProps> = ({
           </button>
         </div>
 
-        {/* Quick Suggestion Pills */}
-        <div className="mt-5 flex flex-wrap items-center gap-2.5">
-          <span className="text-[10px] font-bold text-slate-400 mr-1 uppercase tracking-wider">Sample Prompts:</span>
-          {samplePrompts.map((prompt, idx) => (
-            <button
-              key={idx}
-              onClick={() => {
-                setQueryInput(prompt);
-                handleRunAgent(prompt);
-              }}
-              className="text-[11px] font-medium bg-white/60 hover:bg-teal-50 hover:border-teal-200 text-slate-600 hover:text-teal-700 px-3 py-1.5 rounded-full transition-all cursor-pointer border border-slate-200 shadow-sm"
-            >
-              {prompt.length > 55 ? prompt.slice(0, 55) + '...' : prompt}
-            </button>
-          ))}
-        </div>
+
       </div>
 
+      {/* Loading Skeleton */}
+      {isProcessing && !agentResult && (
+        <div className="space-y-6 animate-in fade-in duration-500 mt-6">
+          <div className="bg-white/80 backdrop-blur-2xl rounded-2xl p-6 shadow-xl shadow-slate-200/50 border border-slate-100 relative overflow-hidden">
+             <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-teal-400 via-cyan-400 to-blue-400 opacity-50 animate-pulse"></div>
+             
+             <div className="flex items-center justify-between mb-6 mt-1">
+               <span className="text-xs font-bold uppercase tracking-widest text-slate-700 flex items-center gap-2.5">
+                 <Layers className="w-4 h-4 text-teal-500 animate-bounce" />
+                 <span>Orchestrating Graph Engine...</span>
+               </span>
+               <span className="text-[10px] text-amber-700 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-200 font-mono flex items-center gap-1.5 font-bold animate-pulse">
+                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                 Computing
+               </span>
+             </div>
+
+             <div className="flex flex-nowrap items-center gap-3 pt-2 overflow-x-auto pb-4 scrollbar-thin">
+               {[1, 2, 3, 4, 5].map((step, idx) => {
+                 const theme = getStepColorClass(idx);
+                 return (
+                   <React.Fragment key={idx}>
+                     <div className={`bg-white border border-slate-200 rounded-xl p-4 flex flex-col w-48 shrink-0 opacity-60 shadow-xs border-b-4 ${theme.border}`}>
+                       <div className="flex justify-between items-start mb-4">
+                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${theme.bg} ${theme.text}`}>
+                           <RefreshCw className="w-4 h-4 animate-spin" />
+                         </div>
+                         <div className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${theme.bg} ${theme.badgeText}`}>
+                           {String(idx + 1).padStart(2, '0')}
+                         </div>
+                       </div>
+                       <div className="h-3 w-24 bg-slate-200 rounded animate-pulse mb-2"></div>
+                       <div className="h-2 w-32 bg-slate-100 rounded animate-pulse"></div>
+                       <div className="h-2 w-20 bg-slate-100 rounded animate-pulse mt-1"></div>
+                     </div>
+                     {idx < 4 && <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />}
+                   </React.Fragment>
+                 );
+               })}
+             </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="md:col-span-2 bg-white rounded-2xl p-6 border border-slate-100 shadow-xl shadow-slate-200/50 h-64">
+              <div className="h-4 w-32 bg-slate-200 rounded animate-pulse mb-6"></div>
+              <div className="space-y-3">
+                <div className="h-3 w-full bg-slate-100 rounded animate-pulse"></div>
+                <div className="h-3 w-5/6 bg-slate-100 rounded animate-pulse"></div>
+                <div className="h-3 w-4/6 bg-slate-100 rounded animate-pulse"></div>
+              </div>
+            </div>
+            <div className="md:col-span-1 bg-white rounded-2xl p-6 border border-slate-100 shadow-xl shadow-slate-200/50 h-64">
+              <div className="h-4 w-24 bg-slate-200 rounded animate-pulse mb-6"></div>
+              <div className="h-24 w-full bg-slate-100 rounded-xl animate-pulse"></div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Main Agent Workspace */}
-      {agentResult && (
+      {agentResult && !isProcessing && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-6 duration-700">
           {/* LangGraph Visual State Execution Track */}
           <div className="bg-white/80 backdrop-blur-2xl rounded-2xl p-6 shadow-xl shadow-slate-200/50 border border-white relative overflow-hidden">
@@ -159,92 +247,98 @@ export const AgentConsole: React.FC<AgentConsoleProps> = ({
               </span>
             </div>
 
-            {/* Horizontal Nodes Pipeline */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
-              {agentResult.graphTrace.map((step, idx) => (
-                <div 
-                  key={step.nodeId}
-                  className="bg-white border border-slate-100 rounded-xl p-3.5 flex flex-col justify-between hover:border-teal-300 hover:shadow-lg hover:shadow-teal-100 transition-all text-[10px] relative group shadow-sm"
-                >
-                  <div className="absolute -inset-0.5 bg-gradient-to-r from-teal-100 to-cyan-100 rounded-xl blur opacity-0 group-hover:opacity-100 transition duration-500 -z-10"></div>
-                  <div className="relative">
-                    <div className="flex items-center justify-between text-[9px] text-slate-400 mb-2 font-medium">
-                      <span className="uppercase tracking-wider">Node {idx + 1}</span>
-                      <span className="font-mono text-cyan-600 bg-cyan-50 px-1.5 rounded">{step.durationMs}ms</span>
-                    </div>
-                    <div className="font-bold text-slate-800 leading-snug">{step.nodeName}</div>
-                  </div>
-                  <div className="relative mt-3 pt-2 border-t border-slate-100 text-[9px] text-slate-500 font-medium truncate group-hover:text-teal-600 transition-colors">
-                    {step.toolCalls ? `MCP: ${step.toolCalls.join(', ')}` : step.status}
-                  </div>
-                </div>
-              ))}
-            </div>
+            {/* Horizontal Compact Flowchart */}
+             <div className="flex flex-nowrap items-center gap-3 pt-2 overflow-x-auto pb-4 scrollbar-thin">
+               {agentResult.graphTrace.map((step, idx) => {
+                 const theme = getStepColorClass(idx);
+                 return (
+                   <React.Fragment key={step.nodeId}>
+                     <div className={`bg-white border border-slate-200 rounded-xl p-4 flex flex-col w-48 shrink-0 shadow-xs border-b-4 ${theme.border} hover:shadow-md transition-all cursor-default`}>
+                       <div className="flex justify-between items-start mb-4">
+                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${theme.bg} ${theme.text}`}>
+                           {getStepIcon(step.nodeName)}
+                         </div>
+                         <div className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${theme.bg} ${theme.badgeText}`}>
+                           {String(idx + 1).padStart(2, '0')}
+                         </div>
+                       </div>
+                       <div className="text-sm font-bold text-slate-800 leading-tight truncate" title={step.nodeName}>
+                         {step.nodeName}
+                       </div>
+                       <div className="mt-1 text-[11px] text-slate-500 leading-relaxed truncate" title={step.toolCalls && step.toolCalls.length > 0 ? step.toolCalls.join(', ') : step.status}>
+                         {step.toolCalls && step.toolCalls.length > 0 && step.toolCalls[0] 
+                           ? step.toolCalls.join(', ') 
+                           : (step.status === 'success' || step.status === 'SUCCESS' ? 'Completed successfully' : step.status)}
+                       </div>
+                     </div>
+                     {idx < agentResult.graphTrace.length - 1 && (
+                       <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                     )}
+                   </React.Fragment>
+                 );
+               })}
+             </div>
           </div>
 
           {/* Navigation Sub-Tabs for Result Inspection */}
           <div className="flex items-center gap-2 border-b border-slate-200 pb-0 px-2">
             <button
               onClick={() => setActiveAccordion('response')}
-              className={`px-5 py-3 text-xs font-bold rounded-t-xl transition-all flex items-center gap-2 border-b-2 ${
-                activeAccordion === 'response' ? 'border-teal-500 text-teal-700 bg-white shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/50'
+              className={`px-4 py-2 text-[11px] font-bold rounded-t-lg transition-all flex items-center gap-1.5 border-b-2 ${
+                activeAccordion === 'response' ? 'border-teal-500 text-teal-700 bg-white shadow-sm' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/50'
               }`}
             >
-              <FileText className="w-4 h-4" />
+              <FileText className="w-3.5 h-3.5" />
               <span>Output Analysis</span>
             </button>
 
             <button
               onClick={() => setActiveAccordion('tools')}
-              className={`px-5 py-3 text-xs font-bold rounded-t-xl transition-all flex items-center gap-2 border-b-2 ${
-                activeAccordion === 'tools' ? 'border-teal-500 text-teal-700 bg-white shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/50'
+              className={`px-4 py-2 text-[11px] font-bold rounded-t-lg transition-all flex items-center gap-1.5 border-b-2 ${
+                activeAccordion === 'tools' ? 'border-teal-500 text-teal-700 bg-white shadow-sm' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/50'
               }`}
             >
-              <Terminal className="w-4 h-4" />
+              <Terminal className="w-3.5 h-3.5" />
               <span>MCP Tools ({agentResult.toolExecutions.length})</span>
             </button>
 
             <button
               onClick={() => setActiveAccordion('vector')}
-              className={`px-5 py-3 text-xs font-bold rounded-t-xl transition-all flex items-center gap-2 border-b-2 ${
-                activeAccordion === 'vector' ? 'border-teal-500 text-teal-700 bg-white shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/50'
+              className={`px-4 py-2 text-[11px] font-bold rounded-t-lg transition-all flex items-center gap-1.5 border-b-2 ${
+                activeAccordion === 'vector' ? 'border-teal-500 text-teal-700 bg-white shadow-sm' : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-white/50'
               }`}
             >
-              <Database className="w-4 h-4" />
+              <Database className="w-3.5 h-3.5" />
               <span>Contexts ({agentResult.relevantContexts.length})</span>
             </button>
           </div>
 
           {/* Tab 1: Executive Grounded Response */}
           {activeAccordion === 'response' && (
-            <div className="bg-white/90 backdrop-blur-2xl border border-white rounded-2xl p-6 shadow-xl shadow-slate-200/50 space-y-5">
-              <div className="prose prose-slate max-w-none text-sm leading-relaxed text-slate-700 space-y-3 whitespace-pre-wrap font-medium">
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-3 flex justify-between border-b border-slate-100 pb-2">
-                  <span>JSON Payload</span>
-                  <span>Agent Output</span>
-                </div>
+            <div className="bg-white/90 backdrop-blur-2xl border border-white rounded-xl p-4 shadow-lg shadow-slate-200/50 space-y-4">
+              <div className="prose prose-slate max-w-none text-[13px] leading-relaxed text-slate-700 space-y-2 whitespace-pre-wrap font-medium">
                 {agentResult.answer}
               </div>
 
-              {agentResult.structuredRecommendation && (
-                <div className="mt-5 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gradient-to-r from-teal-50 to-cyan-50 p-5 rounded-2xl border border-teal-100 relative overflow-hidden shadow-inner">
-                  <div className="absolute top-0 left-0 w-1.5 h-full bg-teal-400"></div>
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center shrink-0 border border-teal-100">
-                      <CheckCircle2 className="w-5 h-5 text-teal-500" />
+              {agentResult.structuredRecommendation && agentResult.structuredRecommendation.id && (
+                <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-teal-50 to-cyan-50 p-4 rounded-xl border border-teal-100 relative overflow-hidden shadow-inner">
+                  <div className="absolute top-0 left-0 w-1 h-full bg-teal-400"></div>
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center shrink-0 border border-teal-100">
+                      <CheckCircle2 className="w-4 h-4 text-teal-500" />
                     </div>
                     <div>
-                      <div className="font-extrabold text-teal-900 text-sm">
+                      <div className="font-extrabold text-teal-900 text-[13px]">
                         Action: Order {agentResult.structuredRecommendation.recommendedQuantity} Units ({formatINR(agentResult.structuredRecommendation.totalEstimatedCost)})
                       </div>
-                      <div className="text-[11px] text-teal-700 mt-1 uppercase tracking-wider font-bold bg-white/60 inline-block px-2 py-0.5 rounded">
+                      <div className="text-[10px] text-teal-700 mt-1 uppercase tracking-wider font-bold bg-white/60 inline-block px-1.5 py-0.5 rounded">
                         Status: Pending Human Approval
                       </div>
                     </div>
                   </div>
                   <button
-                    onClick={() => onNavigateTab('recommendations')}
-                    className="px-5 py-2.5 bg-white hover:bg-teal-600 hover:text-white text-teal-700 border border-teal-200 rounded-xl text-xs font-bold transition-all shadow-sm shrink-0 uppercase tracking-wide"
+                    onClick={() => onNavigateTab('recommendations', { highlightRecommendationId: agentResult.structuredRecommendation.id.toString() })}
+                    className="px-4 py-2 bg-white hover:bg-teal-600 hover:text-white text-teal-700 border border-teal-200 rounded-lg text-[11px] font-bold transition-all shadow-sm shrink-0 uppercase tracking-wide"
                   >
                     Review Order
                   </button>

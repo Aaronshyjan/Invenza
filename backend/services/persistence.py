@@ -2,6 +2,20 @@ from backend.extensions import db
 from backend.models.entities import Recommendation,ApprovalHistory
 
 def create_recommendation(product_id,store_id,risk,optimization,reason='Deterministic inventory recommendation'):
+    existing = Recommendation.query.filter_by(product_id=product_id, store_id=store_id, approval_status='PENDING_APPROVAL').first()
+    if existing:
+        existing.risk_level = risk['risk_level']
+        existing.priority = 'CRITICAL' if risk['risk_level']=='CRITICAL' else 'HIGH' if risk['risk_level']=='HIGH' else 'MEDIUM'
+        existing.current_inventory = risk['current_inventory']
+        existing.forecast_demand = risk['forecast_demand']
+        existing.safety_stock = risk['safety_stock']
+        existing.reorder_point = risk['reorder_point']
+        existing.recommended_quantity = optimization['recommended_quantity']
+        existing.estimated_cost = optimization['estimated_cost']
+        existing.reason = reason
+        db.session.commit()
+        return existing
+    
     rec=Recommendation(product_id=product_id,store_id=store_id,risk_level=risk['risk_level'],priority='CRITICAL' if risk['risk_level']=='CRITICAL' else 'HIGH' if risk['risk_level']=='HIGH' else 'MEDIUM',current_inventory=risk['current_inventory'],forecast_demand=risk['forecast_demand'],safety_stock=risk['safety_stock'],reorder_point=risk['reorder_point'],recommended_quantity=optimization['recommended_quantity'],estimated_cost=optimization['estimated_cost'],reason=reason)
     db.session.add(rec); db.session.commit(); return rec
 
