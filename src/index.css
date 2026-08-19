@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  --invenza-font: "Product Sans", "Google Sans Text", "Google Sans", Arial, sans-serif;
+  font-family: var(--invenza-font);
+}
+
+@theme {
+  --font-sans: "Product Sans", "Google Sans Text", "Google Sans", Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  font-family: var(--invenza-font) !important;
+}
+
+:root {
+  font-synthesis: none;
+}

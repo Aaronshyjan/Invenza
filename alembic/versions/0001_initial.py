@@ -1,0 +1,7 @@
+﻿from alembic import op
+import sqlalchemy as sa
+revision='0001_initial'; down_revision=None; branch_labels=None; depends_on=None
+def upgrade():
+ op.create_table('recommendations',sa.Column('id',sa.Integer,primary_key=True),sa.Column('product_id',sa.String(64),nullable=False),sa.Column('store_id',sa.String(64),nullable=False),sa.Column('risk_level',sa.String(16),nullable=False),sa.Column('priority',sa.String(16),nullable=False),sa.Column('current_inventory',sa.Float,nullable=False),sa.Column('forecast_demand',sa.Float,nullable=False),sa.Column('safety_stock',sa.Float,nullable=False),sa.Column('reorder_point',sa.Float,nullable=False),sa.Column('recommended_quantity',sa.Integer,nullable=False),sa.Column('estimated_cost',sa.Float,nullable=False),sa.Column('reason',sa.Text,nullable=False),sa.Column('approval_status',sa.String(24),nullable=False),sa.Column('created_at',sa.DateTime,nullable=False),sa.Column('updated_at',sa.DateTime,nullable=False))
+ op.create_table('approval_history',sa.Column('id',sa.Integer,primary_key=True),sa.Column('recommendation_id',sa.Integer,sa.ForeignKey('recommendations.id'),nullable=False),sa.Column('action',sa.String(24),nullable=False),sa.Column('user',sa.String(128),nullable=False),sa.Column('reason',sa.Text),sa.Column('previous_status',sa.String(24),nullable=False),sa.Column('new_status',sa.String(24),nullable=False),sa.Column('timestamp',sa.DateTime,nullable=False))
+def downgrade(): op.drop_table('approval_history'); op.drop_table('recommendations')

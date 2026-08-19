@@ -1,0 +1,6 @@
+{
+  "name": "Demand Forecasting & Inventory Optimization Agent",
+  "description": "AI-powered retail demand forecasting, stockout risk prediction, inventory optimization, and human-in-the-loop replenishment agent powered by LangGraph, MCP tools, and Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
